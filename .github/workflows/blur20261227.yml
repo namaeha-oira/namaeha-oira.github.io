@@ -1,0 +1,40 @@
+name: blur20261227
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  blur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blur faces in photo file
+        run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageFilter, ImageEnhance
+          import pathlib
+          old='52CE3508-FBBC-4CE6-9C81-A8476E04E051-photo-AD4F8BF4-09A0-4420-BF76-091DA83BD223.jpg'
+          new='iwataya20261227-blurred.jpg'
+          im=Image.open(old).convert('RGB')
+          im=ImageEnhance.Brightness(im).enhance(1.18)
+          w,h=im.size
+          boxes=[(0.585,0.70,0.66,0.84),(0.20,0.78,0.26,0.90),(0.39,0.78,0.46,0.90)]
+          for x0,y0,x1,y1 in boxes:
+              box=(int(w*x0),int(h*y0),int(w*x1),int(h*y1))
+              crop=im.crop(box)
+              small=crop.resize((max(1,crop.width//12),max(1,crop.height//12)),Image.BILINEAR)
+              blurred=small.resize(crop.size,Image.NEAREST).filter(ImageFilter.GaussianBlur(6))
+              im.paste(blurred,box)
+          im.save(new,quality=90)
+          p=pathlib.Path('index.html')
+          s=p.read_text(encoding='utf-8')
+          assert old in s
+          s=s.replace(old,new)
+          p.write_text(s,encoding='utf-8')
+          PY
+          git config user.name "namaeha-oira"
+          git config user.email "oira.official.aco.jp@gmail.com"
+          git rm -q "52CE3508-FBBC-4CE6-9C81-A8476E04E051-photo-AD4F8BF4-09A0-4420-BF76-091DA83BD223.jpg" .github/workflows/blur20261227.yml
+          git add index.html iwataya20261227-blurred.jpg
+          git commit -m "Blur faces in iwataya photo file"
+          git push
